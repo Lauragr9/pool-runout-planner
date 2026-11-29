@@ -22,6 +22,20 @@ def test_get_layout_returns_none_for_a_404():
         assert client.get_layout(999) is None
 
 
+def test_get_layout_retries_then_raises_on_a_5xx_from_layouts(monkeypatch):
+    # a 5xx (e.g. layouts' own database is down) must be treated the same
+    # as a connection error, not escape as a raw, uncaught HTTPError
+    monkeypatch.setattr(client, "LAYOUTS_RETRIES", 1)
+    monkeypatch.setattr(client.time, "sleep", lambda seconds: None)
+    fake_response = Mock(status_code=500)
+    fake_response.raise_for_status.side_effect = requests.HTTPError("500 Server Error")
+    with patch("client.requests.get", return_value=fake_response) as mock_get:
+        with pytest.raises(client.LayoutsUnavailable):
+            client.get_layout(7)
+
+    assert mock_get.call_count == 2
+
+
 def test_get_layout_retries_then_raises_when_layouts_is_unreachable(monkeypatch):
     # keep the test fast: no real sleeping, and only one retry to check for
     monkeypatch.setattr(client, "LAYOUTS_RETRIES", 1)

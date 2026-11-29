@@ -56,8 +56,8 @@ paths:
         "400":
           description: >
             cue or balls is missing, a coordinate is not a number, a ball
-            has no integer number, or a point falls outside the table
-            bounds (0-100 x 0-50).
+            has no integer number, two balls share the same number, or a
+            point falls outside the table bounds (0-100 x 0-50).
           content:
             application/json:
               schema:

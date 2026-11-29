@@ -109,25 +109,34 @@ erDiagram
 
 ## Deployment
 
-Matches [ADR-8](../ADR.md). Every merge to `main` runs `cd.yml` automatically; nothing here is deployed by hand after the one-time initial setup (README).
+Matches [ADR-8](../ADR.md) and [ADR-9](../ADR.md). Every merge to `main` runs `cd.yml` automatically; nothing here is deployed by hand after the one-time initial setup (README).
 
 ```mermaid
 flowchart LR
     Dev["git push / merge to main"] --> CI["GitHub Actions: ci.yml<br/>test, lint, SAST, SCA,<br/>image scan, secret scan"]
     CI -- "only if ci.yml passed" --> CD["GitHub Actions: cd.yml"]
-    CD -- "docker push, SHA-tagged" --> GHCR["GHCR<br/>pool-runout-planner-layouts/-solver"]
-    CD -- "az containerapp update<br/>(OIDC sign-in, no password)" --> Azure
+    CD -- "docker push, SHA-tagged" --> GHCR["GHCR<br/>ghcr.io/lauragr9/<br/>pool-runout-planner-layouts<br/>pool-runout-planner-solver"]
+    CD -- "OIDC sign-in, no password" --> MI
 
     subgraph Azure["Azure: rg-lgonzalez-ieu2024 (germanywestcentral)"]
-        LayoutsCA["Container App<br/>lgonzalez-ieu2024-layouts"]
-        SolverCA["Container App<br/>lgonzalez-ieu2024-solver"]
-        SQL["SQL server<br/>lgonzalez-ieu2024-sql<br/>(2 serverless databases)"]
-        UI["Storage static website<br/>lgonzalezieu2024ui"]
+        MI["Managed identity<br/>lgonzalez-ieu2024-github<br/>(Contributor on the RG)"]
+        subgraph Env["Container Apps environment lgonzalez-ieu2024-env"]
+            LayoutsCA["Container App<br/>lgonzalez-ieu2024-layouts"]
+            SolverCA["Container App<br/>lgonzalez-ieu2024-solver"]
+        end
+        Logs["Log Analytics workspace<br/>lgonzalez-ieu2024-logs"]
+        subgraph SQL["SQL server lgonzalez-ieu2024-sql"]
+            LDB[("lgonzalez-ieu2024-layouts-db<br/>serverless, free offer")]
+            SDB[("lgonzalez-ieu2024-solver-db<br/>serverless, free offer")]
+        end
+        UI["Storage static website<br/>lgonzalezieu2024ui ($web)"]
     end
 
+    MI -- "az containerapp update" --> Env
+    MI -- "az storage blob upload-batch" --> UI
     GHCR -- "image pull" --> LayoutsCA
     GHCR -- "image pull" --> SolverCA
-    CD -- "az storage blob upload-batch" --> UI
-    LayoutsCA --> SQL
-    SolverCA --> SQL
+    LayoutsCA --> LDB
+    SolverCA --> SDB
+    Env -. "container logs" .-> Logs
 ```

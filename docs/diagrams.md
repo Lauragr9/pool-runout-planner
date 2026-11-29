@@ -112,7 +112,7 @@ erDiagram
 Matches [ADR-8](../ADR.md) and [ADR-9](../ADR.md). Every merge to `main` runs `cd.yml` automatically; nothing here is deployed by hand after the one-time initial setup (README).
 
 ```mermaid
-flowchart LR
+flowchart TB
     Dev["git push / merge to main"] --> CI["GitHub Actions: ci.yml<br/>test, lint, SAST, SCA,<br/>image scan, secret scan"]
     CI -- "only if ci.yml passed" --> CD["GitHub Actions: cd.yml"]
     CD -- "docker push, SHA-tagged" --> GHCR["GHCR<br/>ghcr.io/lauragr9/<br/>pool-runout-planner-layouts<br/>pool-runout-planner-solver"]

@@ -31,13 +31,18 @@ def get_layout(layout_id):
             response = requests.get(
                 f"{LAYOUTS_URL}/layouts/{layout_id}", timeout=LAYOUTS_TIMEOUT_S  # nosemgrep
             )
+            if response.status_code == 404:
+                return None
+            # Inside the try, not after it: a 5xx from layouts (e.g. its own
+            # database is down) is exactly as unreachable as a connection
+            # error, and raise_for_status()'s HTTPError is itself a
+            # RequestException, so it's retried and turned into the same
+            # clean LayoutsUnavailable/503 instead of escaping as a raw 500.
+            response.raise_for_status()
+            return response.json()
         except requests.RequestException as error:
             last_error = error
             if attempt < LAYOUTS_RETRIES:
                 time.sleep(0.5 * (attempt + 1))
             continue
-        if response.status_code == 404:
-            return None
-        response.raise_for_status()
-        return response.json()
     raise LayoutsUnavailable(f"layouts service unreachable: {last_error}")

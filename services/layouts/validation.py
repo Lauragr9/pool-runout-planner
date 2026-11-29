@@ -49,6 +49,10 @@ def validate_layout_payload(data):
         x, y = _validate_point(ball, f"balls[{i}]")
         validated_balls.append({"number": number, "x": x, "y": y})
 
+    numbers = [b["number"] for b in validated_balls]
+    if len(set(numbers)) != len(numbers):
+        raise ValidationError("balls must have distinct numbers")
+
     return {"x": cue_x, "y": cue_y}, validated_balls
 
 

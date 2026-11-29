@@ -37,6 +37,20 @@ def test_create_layout_rejects_off_table_cue(client):
     assert response.status_code == 400
 
 
+def test_create_layout_rejects_duplicate_ball_numbers(client):
+    response = client.post(
+        "/layouts",
+        json={
+            "cue": {"x": 10, "y": 5},
+            "balls": [
+                {"number": 1, "x": 20, "y": 10},
+                {"number": 1, "x": 40, "y": 20},
+            ],
+        },
+    )
+    assert response.status_code == 400
+
+
 def test_create_layout_accepts_a_valid_payload(client):
     response = client.post(
         "/layouts",
